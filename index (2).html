@@ -1,0 +1,348 @@
+<title>PlaceReady Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* Layout: a placement-season notebook — readiness up top, then one tool per tab: pipeline, question bank, resume check, mock interviews */
+:root{
+  --bg:#F4F6F3; --surface:#FFFFFF; --surface-2:#EBEFEA; --ink:#13261D; --muted:#566259; --line:#D9E0D8;
+  --accent:#1F6B4A; --accent-ink:#FFFFFF; --hi:#E9B83A; --hi-ink:#2A1F02;
+  --good:#2B8A3E; --warn:#B7791F; --bad:#C0392B; --info:#2F5DA8;
+  --f-display:"Unbounded","Segoe UI",system-ui,sans-serif;
+  --f-body:"Manrope","Segoe UI",system-ui,sans-serif;
+  --f-mono:"DM Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D1411; --surface:#141D18; --surface-2:#1B2620; --ink:#E6EDE8; --muted:#97A59C; --line:#27342C;
+  --accent:#4FC28E; --accent-ink:#06150E; --hi:#F2C95A; --hi-ink:#2A1F02;
+  --good:#5CC26F; --warn:#E0B44C; --bad:#EE6B5E; --info:#82A6EA; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1411; --surface:#141D18; --surface-2:#1B2620; --ink:#E6EDE8; --muted:#97A59C; --line:#27342C;
+  --accent:#4FC28E; --accent-ink:#06150E; --hi:#F2C95A; --hi-ink:#2A1F02;
+  --good:#5CC26F; --warn:#E0B44C; --bad:#EE6B5E; --info:#82A6EA; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+h1,h2,h3{margin:0;text-wrap:balance}
+h1{font-family:var(--f-display);font-size:1.5rem;font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.08rem;font-weight:700} h3{font-size:.98rem;font-weight:700}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.label{font-size:.7rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+header{background:var(--ink);color:var(--bg)}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-block:16px 6px}
+.brand{display:flex;align-items:center;gap:12px}
+.cap{width:36px;height:36px;border-radius:9px;background:var(--hi);color:var(--hi-ink);display:grid;place-items:center;font-family:var(--f-display);font-weight:700;font-size:14px}
+.brand b{font-family:var(--f-display);font-size:1.1rem;display:block;line-height:1.1}
+.brand small{opacity:.7;font-size:.78rem}
+.save{font-size:.78rem;opacity:.75}
+.tabs{display:flex;gap:2px;overflow-x:auto;padding-top:8px}
+.tabs a{color:color-mix(in srgb,var(--bg) 70%,transparent);text-decoration:none;font-weight:600;padding:10px 14px;border-radius:9px 9px 0 0;white-space:nowrap}
+.tabs a:hover{color:var(--bg)}
+.tabs a[aria-current="page"]{background:var(--bg);color:var(--ink)}
+main{padding-block:26px 56px}
+.view{display:flex;flex-direction:column;gap:20px}
+.vhead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px 20px;flex-wrap:wrap}
+.vhead p{color:var(--muted);max-width:60ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}
+.panel>h2{margin-bottom:12px}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.split{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.kpi{display:flex;flex-direction:column;gap:2px}
+.kpi .v{font-family:var(--f-display);font-weight:700;font-size:1.55rem;line-height:1.2}
+.kpi .s{font-size:.82rem;color:var(--muted)}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center}
+.ring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface-2) 0)}
+.ring div{width:118px;height:118px;border-radius:50%;background:var(--surface);display:grid;place-items:center;text-align:center}
+.ring b{font-family:var(--f-display);font-size:2rem;line-height:1}
+.parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
+.bar{height:7px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--c,var(--accent));border-radius:99px}
+.pill{display:inline-flex;align-items:center;font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap;background:color-mix(in srgb,var(--c,var(--muted)) 15%,transparent);color:var(--c,var(--muted))}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:600;font-size:.88rem;color:var(--ink);text-decoration:none;display:inline-block}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.hi{background:var(--hi);border-color:var(--hi);color:var(--hi-ink)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.sm{padding:4px 10px;font-size:.8rem}
+.field{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+textarea.field{resize:vertical;min-height:220px;font-size:.88rem;line-height:1.5}
+.form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:600}
+.board{display:grid;grid-template-columns:repeat(6,minmax(200px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
+.col{background:var(--surface-2);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.col h3{display:flex;justify-content:space-between;font-size:.85rem;padding:2px 4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.card .co{font-weight:700}
+.card .meta{font-size:.8rem;color:var(--muted)}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:.82rem;cursor:pointer}
+.check input{accent-color:var(--accent);margin-top:3px}
+.check.done span{text-decoration:line-through;color:var(--muted)}
+.q{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.q:first-child{border-top:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 12px;font-size:.82rem;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list .row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.list .row:first-child{border-top:0;padding-top:0}
+.grow{flex:1;min-width:0}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th{text-align:left;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.chart-box{position:relative;height:260px}
+.spot{background:var(--hi);color:var(--hi-ink);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.spot .qt{font-size:1.1rem;font-weight:700}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.9rem;z-index:50;max-width:calc(100% - 32px)}
+.empty{padding:16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px;font-size:.85rem}
+footer{color:var(--muted);font-size:.8rem;padding-block:0 30px}
+@media (max-width:960px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}.g2,.g3{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr);justify-items:center}.parts{grid-template-columns:minmax(0,1fr);width:100%}.form{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header>
+  <div class="wrap hrow">
+    <div class="brand"><div class="cap">PR</div><div><b>PlaceReady</b><small>MBA placement prep tracker</small></div></div>
+    <span class="save" id="save">Saved in this browser</span>
+  </div>
+  <nav class="wrap tabs" id="tabs" aria-label="Sections"></nav>
+</header>
+<main class="wrap"><div class="view" id="view"></div></main>
+<footer class="wrap">Built by Divya Sharma · MBA ’25, ADYPU · Starts with sample companies and entries. Edit or reset them anytime.</footer>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* ---------- data ---------- */
+const STAGES=["Applied","Shortlisted","GD / Test","Interview","Offer","Rejected"];
+const STAGE_C={"Applied":"var(--muted)","Shortlisted":"var(--info)","GD / Test":"var(--warn)","Interview":"var(--hi)","Offer":"var(--good)","Rejected":"var(--bad)"};
+const PREP=["Research company & recent news","Prepare ‘Why this company?’","Revise role-specific concepts","Do one mock interview"];
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const SAMPLE=()=>({
+ companies:[
+  {id:1,co:"HDFC Bank",role:"Management Trainee",ctc:9.5,stage:"GD / Test",date:day(4),prep:[1,1,0,0]},
+  {id:2,co:"Deloitte",role:"Business Analyst",ctc:11,stage:"Interview",date:day(6),prep:[1,1,1,0]},
+  {id:3,co:"Asian Paints",role:"Sales Officer",ctc:10.2,stage:"Shortlisted",date:day(8),prep:[1,0,0,0]},
+  {id:4,co:"KPMG",role:"Analyst – Advisory",ctc:8.5,stage:"Shortlisted",date:day(11),prep:[0,0,0,0]},
+  {id:5,co:"Amazon",role:"Program Manager",ctc:14,stage:"Applied",date:"",prep:[0,0,0,0]},
+  {id:6,co:"Nykaa",role:"Marketing Associate",ctc:9,stage:"Applied",date:"",prep:[0,0,0,0]},
+  {id:7,co:"Mu Sigma",role:"Decision Scientist",ctc:7.5,stage:"Offer",date:"",prep:[1,1,1,1]},
+  {id:8,co:"EY",role:"Risk Consultant",ctc:8,stage:"Rejected",date:"",prep:[1,1,1,0]},
+ ],
+ done:{0:1,1:1,3:1,6:1,9:1,12:1,15:1,20:1},
+ mocks:[
+  {id:1,date:day(-21),type:"HR",by:"Placement cell",comm:6,struct:5,conf:5},
+  {id:2,date:day(-14),type:"Technical",by:"Senior (Analytics)",comm:6,struct:6,conf:6},
+  {id:3,date:day(-9),type:"GD",by:"Peer group",comm:7,struct:6,conf:6},
+  {id:4,date:day(-4),type:"Case",by:"Alumni mentor",comm:7,struct:7,conf:7},
+  {id:5,date:day(-1),type:"HR",by:"Placement cell",comm:8,struct:7,conf:7},
+ ],
+ resume:`DIVYA SHARMA | MBA (Business Intelligence & Analytics, Financial Modelling) | ADYPU, 2025–27
+
+EXPERIENCE
+Performance Marketing Intern – AdCounty Media, Gurgaon (2026)
+- Managed Meta and Google ad campaigns with a monthly budget of ₹4 lakh
+- Improved ROAS by 22% by shifting budget to top-performing ad sets
+- Built a daily Power BI dashboard used by 6 account managers
+
+Digital Marketing Intern – Shoppers Stop
+- Analysed festive campaign data across 3 channels and presented insights to the brand team
+- Created 40+ social media posts, increasing engagement by 18%
+
+Business Analyst Intern – FundsWeb
+- Led a funds audit and mapped 12 manual processes for digital transformation
+
+PROJECTS
+- AdPulse: campaign analytics and budget optimiser (web app)
+- OfficeIQ AI: AI office management platform with issue detection
+
+SKILLS
+Power BI, Advanced Excel, Financial Modelling, Python, SQL, Google Analytics 4, Meta Ads Manager
+
+ACHIEVEMENTS
+- Published 2 projects on Sunstone Builders`,
+ target:"Analytics",
+});
+const QB=[
+ ["HR","Tell me about yourself."],["HR","Why should we hire you?"],["HR","Where do you see yourself in 5 years?"],["HR","What is your biggest weakness?"],["HR","Tell me about a time you handled a conflict in a team."],["HR","Why MBA, and why this specialisation?"],
+ ["Finance","Walk me through the three financial statements and how they connect."],["Finance","How do you value a company using DCF?"],["Finance","What is working capital, and why does it matter?"],["Finance","Explain EBITDA and its limitations."],
+ ["Marketing","How would you launch a new D2C brand with ₹10 lakh?"],["Marketing","Explain the 4Ps with a recent Indian example."],["Marketing","What is ROAS, and how is it different from ROI?"],["Marketing","How would you reduce customer acquisition cost?"],
+ ["Analytics","What is the difference between a KPI and a metric?"],["Analytics","How would you build a sales dashboard for a retail chain?"],["Analytics","Explain correlation vs causation with an example."],["Analytics","What is an A/B test, and when is a result significant?"],
+ ["Guesstimate","How many cups of chai are sold in Pune every day?"],["Guesstimate","Estimate the number of two-wheelers sold in India in a year."],["Guesstimate","How many kirana stores are there in Mumbai?"],
+ ["Case","A quick-commerce company's profits fell 15%. How would you find out why?"],["Case","Should a paint company enter the home-décor market?"],["Case","How would you increase footfall for a struggling mall?"],
+];
+const KEYWORDS={
+ Analytics:["power bi","excel","sql","python","dashboard","analysis","kpi","data","tableau","insights"],
+ Marketing:["campaign","roas","seo","brand","engagement","meta","google","content","ctr","conversion"],
+ Finance:["financial modelling","valuation","dcf","excel","budget","forecast","audit","variance","ratio","p&l"],
+ Sales:["target","revenue","client","pipeline","negotiation","territory","b2b","crm","growth","channel"],
+};
+const VERBS=["managed","led","built","improved","increased","reduced","analysed","analyzed","created","launched","designed","developed","delivered","mapped","presented","optimised","optimized","drove","achieved","negotiated"];
+
+let S;
+function load(){try{const r=localStorage.getItem("placeready-v1");S=r?JSON.parse(r):SAMPLE()}catch(_){S=SAMPLE()}}
+function save(){try{localStorage.setItem("placeready-v1",JSON.stringify(S));$("#save").textContent="Saved in this browser"}catch(_){$("#save").textContent="Not saved (private window)"}}
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function toast(t){const e=$("#toast");e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2400)}
+const daysTo=d=>d?Math.round((new Date(d+"T00:00:00")-new Date(new Date().toDateString()))/864e5):null;
+const fmtD=d=>d?new Date(d+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"}):"—";
+const pill=(t,c)=>`<span class="pill" style="--c:${c}">${esc(t)}</span>`;
+
+function resumeScore(txt,target){
+  const t=txt.toLowerCase(),words=t.split(/\s+/).filter(Boolean).length,lines=txt.split(/\n/).filter(l=>/^\s*[-•*]/.test(l));
+  const quant=lines.filter(l=>/\d/.test(l)).length,verbs=lines.filter(l=>VERBS.some(v=>l.toLowerCase().replace(/^\s*[-•*]\s*/,"").startsWith(v))).length;
+  const secs=["experience","education|mba","skills","projects","achievements|awards"].filter(s=>new RegExp(s).test(t)).length;
+  const kw=KEYWORDS[target].filter(k=>t.includes(k));
+  const parts=[
+   {n:"Length",max:15,got:words>=250&&words<=650?15:words<150||words>900?4:9,tip:words<250?`Only ${words} words. Add more detail on impact.`:words>650?`${words} words. Cut to one page (about 450–600 words).`:`${words} words. A good one-page length.`},
+   {n:"Action verbs",max:20,got:lines.length?Math.round(20*verbs/lines.length):0,tip:`${verbs} of ${lines.length} bullets start with a strong verb (Led, Built, Improved).`},
+   {n:"Numbers & impact",max:25,got:lines.length?Math.round(25*Math.min(1,quant/lines.length/.7)):0,tip:`${quant} of ${lines.length} bullets have a number. Aim for 70% or more (%, ₹, counts).`},
+   {n:"Sections",max:20,got:secs*4,tip:`${secs} of 5 key sections found (Experience, Education, Skills, Projects, Achievements).`},
+   {n:`${target} keywords`,max:20,got:Math.min(20,kw.length*3),tip:kw.length>=6?`Strong match: ${kw.join(", ")}.`:`Found ${kw.length}: ${kw.join(", ")||"none"}. Add: ${KEYWORDS[target].filter(k=>!kw.includes(k)).slice(0,4).join(", ")}.`},
+  ];
+  return{score:parts.reduce((s,p)=>s+p.got,0),parts}
+}
+function mockAvg(m){return(m.comm+m.struct+m.conf)/3}
+function readiness(){
+  const q=Object.keys(S.done).length/QB.length*100,r=resumeScore(S.resume,S.target).score;
+  const ms=S.mocks.slice(-3),mk=ms.length?ms.reduce((s,m)=>s+mockAvg(m),0)/ms.length*10:0;
+  const up=S.companies.filter(c=>["Shortlisted","GD / Test","Interview"].includes(c.stage)),ch=up.length?up.reduce((s,c)=>s+c.prep.filter(Boolean).length,0)/(up.length*PREP.length)*100:100;
+  return{total:Math.round(.25*q+.25*r+.3*mk+.2*ch),q,r,mk,ch}
+}
+
+/* ---------- views ---------- */
+const VIEWS={home:"Dashboard",pipeline:"Companies",questions:"Question Bank",resume:"Resume Check",mocks:"Mock Interviews"};
+let view="home",qFilter="All",spot=null;
+function vHome(){
+  const R=readiness(),active=S.companies.filter(c=>!["Offer","Rejected"].includes(c.stage)),offers=S.companies.filter(c=>c.stage==="Offer");
+  const next=S.companies.filter(c=>c.date&&daysTo(c.date)>=0&&!["Offer","Rejected"].includes(c.stage)).sort((a,b)=>a.date.localeCompare(b.date));
+  const todo=next.slice(0,3).flatMap(c=>PREP.map((p,i)=>({c,p,i})).filter(x=>!x.c.prep[x.i])).slice(0,5);
+  const weakest=(()=>{const ms=S.mocks.slice(-3);if(!ms.length)return null;const a={Communication:0,Structure:0,Confidence:0};ms.forEach(m=>{a.Communication+=m.comm;a.Structure+=m.struct;a.Confidence+=m.conf});return Object.entries(a).sort((x,y)=>x[1]-y[1])[0][0]})();
+  const part=(n,v,c)=>`<div><div style="display:flex;justify-content:space-between"><span class="label">${n}</span><span class="num">${Math.round(v)}%</span></div><div class="bar" style="--c:${c}"><i style="width:${v}%"></i></div></div>`;
+  return `<div class="vhead"><div><span class="label">Placement season</span><h1>Your readiness</h1></div><p>One score for how prepared you are, built from 4 parts. Raise the lowest bar first.</p></div>
+  <section class="panel hero"><div class="ring" style="--p:${R.total}" role="img" aria-label="Readiness ${R.total} out of 100"><div><span><b class="num">${R.total}</b><br><span class="muted" style="font-size:.8rem">of 100</span></span></div></div>
+    <div style="display:flex;flex-direction:column;gap:14px"><p>${R.total>=75?"You're interview-ready. Keep practising daily to stay sharp.":R.total>=55?"Good progress. Focus on your weakest area this week.":"Early days. Start with the question bank and one mock interview."}</p>
+    <div class="parts">${part("Questions practised · 25%",R.q,"var(--info)")}${part("Resume score · 25%",R.r,"var(--accent)")}${part("Recent mock average · 30%",R.mk,"var(--hi)")}${part("Company prep done · 20%",R.ch,"var(--good)")}</div></div></section>
+  <div class="grid g4">
+    <div class="panel kpi"><span class="label">Next interview</span><span class="v">${next[0]?(daysTo(next[0].date)===0?"Today":daysTo(next[0].date)+" days"):"—"}</span><span class="s">${next[0]?esc(next[0].co)+" · "+esc(next[0].stage):"Nothing scheduled"}</span></div>
+    <div class="panel kpi"><span class="label">Active applications</span><span class="v num">${active.length}</span><span class="s">${S.companies.filter(c=>c.stage==="Shortlisted").length} shortlisted</span></div>
+    <div class="panel kpi"><span class="label">Offers</span><span class="v num">${offers.length}</span><span class="s">${offers.length?"Best "+Math.max(...offers.map(o=>o.ctc))+" LPA":"Keep going"}</span></div>
+    <div class="panel kpi"><span class="label">Conversion</span><span class="v num">${S.companies.length?Math.round(S.companies.filter(c=>c.stage!=="Applied").length/S.companies.length*100):0}%</span><span class="s">applied → shortlisted or beyond</span></div>
+  </div>
+  <div class="grid split">
+    <section class="panel"><div class="ph"><h2>Prep to-do for upcoming rounds</h2><a class="btn sm" href="#pipeline">All companies</a></div>
+      <div class="list">${todo.length?todo.map(t=>`<div class="row"><label class="check"><input type="checkbox" data-prep="${t.c.id}" data-i="${t.i}"><span>${esc(t.p)}</span></label><div class="grow"></div><span class="muted" style="font-size:.82rem">${esc(t.c.co)} · ${fmtD(t.c.date)}</span></div>`).join(""):'<div class="empty">All prep done for upcoming rounds.</div>'}</div></section>
+    <section class="spot"><span class="label" style="color:inherit;opacity:.75">Question of the moment</span><p class="qt" id="spotq"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-spot="1">Another question</button><button class="btn sm" data-spotdone="1">Mark practised</button></div>
+      ${weakest?`<p style="font-size:.88rem">Your weakest mock area lately: <b>${weakest}</b>. Practise it out loud tonight.</p>`:""}</section>
+  </div>`;
+}
+function vPipeline(){
+  return `<div class="vhead"><div><span class="label">Track every application</span><h1>Companies</h1></div><p>Move a company to its next stage with the dropdown. Each active company has a 4-step prep checklist.</p></div>
+  <section class="panel"><h2>Add a company</h2><form class="form" id="addco">
+    <label for="f-co">Company<input class="field" id="f-co" required placeholder="e.g. ICICI Bank"></label>
+    <label for="f-role">Role<input class="field" id="f-role" placeholder="e.g. Relationship Manager"></label>
+    <label for="f-ctc">CTC (LPA)<input class="field num" id="f-ctc" type="number" step="0.1" min="0" placeholder="8.5"></label>
+    <label for="f-date">Next round date<input class="field" id="f-date" type="date"></label>
+    <div style="grid-column:1/-1"><button class="btn primary">Add company</button></div></form></section>
+  <div class="board">${STAGES.map(st=>{const cs=S.companies.filter(c=>c.stage===st);return `<section class="col" aria-label="${st}"><h3><span>${st}</span><span class="num muted">${cs.length}</span></h3>
+    ${cs.map(c=>{const d=daysTo(c.date),act=!["Offer","Rejected","Applied"].includes(c.stage);return `<article class="card"><div style="display:flex;justify-content:space-between;gap:6px"><span class="co">${esc(c.co)}</span>${c.ctc?`<span class="num muted" style="font-size:.8rem">${c.ctc} LPA</span>`:""}</div>
+      <span class="meta">${esc(c.role)}${c.date?` · ${fmtD(c.date)}${d!=null&&d>=0&&act?` · <b style="color:${d<=3?"var(--bad)":"var(--ink)"}">${d===0?"today":"in "+d+"d"}</b>`:""}`:""}</span>
+      ${act?`<div style="display:flex;flex-direction:column;gap:4px">${PREP.map((p,i)=>`<label class="check ${c.prep[i]?"done":""}"><input type="checkbox" data-prep="${c.id}" data-i="${i}" ${c.prep[i]?"checked":""}><span>${esc(p)}</span></label>`).join("")}</div>`:""}
+      <div style="display:flex;gap:6px;align-items:center"><select class="field" style="padding:5px 8px;font-size:.8rem" data-stage="${c.id}" aria-label="Stage for ${esc(c.co)}">${STAGES.map(s=>`<option ${s===c.stage?"selected":""}>${s}</option>`).join("")}</select><button class="btn ghost sm" data-del="${c.id}" aria-label="Delete ${esc(c.co)}">✕</button></div></article>`}).join("")||'<div class="empty">None</div>'}</section>`}).join("")}</div>`;
+}
+function vQuestions(){
+  const cats=["All",...new Set(QB.map(q=>q[0]))],list=QB.map((q,i)=>({q,i})).filter(x=>qFilter==="All"||x.q[0]===qFilter);
+  const byCat=cats.slice(1).map(c=>{const t=QB.filter(q=>q[0]===c).length,d=QB.filter((q,i)=>q[0]===c&&S.done[i]).length;return{c,t,d}});
+  return `<div class="vhead"><div><span class="label">${Object.keys(S.done).length} of ${QB.length} practised</span><h1>Question Bank</h1></div><p>The questions MBA interview panels ask most, from HR to guesstimates. Tick a question once you've answered it out loud.</p></div>
+  <div class="grid g3">${byCat.map(b=>`<div class="panel"><div style="display:flex;justify-content:space-between"><span class="label">${b.c}</span><span class="num">${b.d}/${b.t}</span></div><div class="bar"><i style="width:${b.d/b.t*100}%"></i></div></div>`).join("")}</div>
+  <section class="panel"><div class="ph"><div class="chips" role="group" aria-label="Filter by category">${cats.map(c=>`<button class="chip" aria-pressed="${qFilter===c}" data-qf="${c}">${c}</button>`).join("")}</div></div>
+    <div>${list.map(({q,i})=>`<div class="q"><input type="checkbox" id="q${i}" data-q="${i}" ${S.done[i]?"checked":""} style="accent-color:var(--accent);margin-top:4px"><label for="q${i}" style="${S.done[i]?"color:var(--muted)":""}">${esc(q[1])}</label>${pill(q[0],q[0]==="HR"?"var(--info)":q[0]==="Case"||q[0]==="Guesstimate"?"var(--warn)":"var(--accent)")}</div>`).join("")}</div></section>`;
+}
+function vResume(){
+  const R=resumeScore(S.resume,S.target);
+  return `<div class="vhead"><div><span class="label">Instant feedback</span><h1>Resume Check</h1></div><p>Paste your resume as text. It's scored on what recruiters scan for: strong verbs, numbers, key sections and role keywords.</p></div>
+  <div class="grid split">
+    <section class="panel"><div class="ph"><h2>Your resume</h2><label class="label" for="target" style="display:flex;gap:8px;align-items:center">Target role<select class="field" id="target" style="width:auto;padding:5px 8px">${Object.keys(KEYWORDS).map(k=>`<option ${k===S.target?"selected":""}>${k}</option>`).join("")}</select></label></div>
+      <textarea class="field" id="resume" aria-label="Resume text">${esc(S.resume)}</textarea></section>
+    <section class="panel" id="rs">${resumeOut(R)}</section>
+  </div>`;
+}
+function resumeOut(R){const c=R.score>=80?"var(--good)":R.score>=60?"var(--warn)":"var(--bad)";
+  return `<div class="ph"><h2>Score</h2><span class="num" style="font-family:var(--f-display);font-size:2rem;font-weight:700;color:${c}">${R.score}<span class="muted" style="font-size:1rem">/100</span></span></div>
+  <div class="list">${R.parts.map(p=>`<div class="row"><div class="grow"><div style="display:flex;justify-content:space-between"><b>${p.n}</b><span class="num">${p.got}/${p.max}</span></div><div class="bar" style="--c:${p.got/p.max>=.75?"var(--good)":p.got/p.max>=.5?"var(--warn)":"var(--bad)"}"><i style="width:${p.got/p.max*100}%"></i></div><p class="muted" style="font-size:.84rem;margin-top:4px">${esc(p.tip)}</p></div></div>`).join("")}</div>`}
+function vMocks(){
+  const ms=[...S.mocks].sort((a,b)=>a.date.localeCompare(b.date));
+  return `<div class="vhead"><div><span class="label">${ms.length} mocks logged</span><h1>Mock Interviews</h1></div><p>Rate yourself (or ask your interviewer to) out of 10 after every mock. The chart shows whether you're improving.</p></div>
+  <section class="panel"><h2>Log a mock</h2><form class="form" id="addmock">
+    <label for="m-date">Date<input class="field" id="m-date" type="date" value="${day(0)}" required></label>
+    <label for="m-type">Type<select class="field" id="m-type"><option>HR</option><option>Technical</option><option>GD</option><option>Case</option></select></label>
+    <label for="m-by">Taken by<input class="field" id="m-by" placeholder="e.g. Alumni mentor"></label>
+    <span></span>
+    <label for="m-comm">Communication (1–10)<input class="field num" id="m-comm" type="number" min="1" max="10" value="7"></label>
+    <label for="m-struct">Structure (1–10)<input class="field num" id="m-struct" type="number" min="1" max="10" value="7"></label>
+    <label for="m-conf">Confidence (1–10)<input class="field num" id="m-conf" type="number" min="1" max="10" value="7"></label>
+    <div><button class="btn primary">Save mock</button></div></form></section>
+  <div class="grid split">
+    <section class="panel"><h2>Progress</h2><div class="chart-box"><canvas id="cm" aria-label="Mock interview scores over time"></canvas></div></section>
+    <section class="panel"><h2>History</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Avg</th><th></th></tr></thead><tbody>
+      ${[...ms].reverse().map(m=>`<tr><td>${fmtD(m.date)}</td><td>${esc(m.type)}<br><span class="muted" style="font-size:.78rem">${esc(m.by)}</span></td><td class="num">${mockAvg(m).toFixed(1)}</td><td><button class="btn ghost sm" data-delm="${m.id}" aria-label="Delete mock">✕</button></td></tr>`).join("")||'<tr><td colspan="4" class="muted">No mocks yet.</td></tr>'}
+    </tbody></table></div></section>
+  </div>
+  <div style="display:flex;justify-content:flex-end"><button class="btn ghost" data-reset="1">Reset everything to sample data</button></div>`;
+}
+
+/* ---------- charts ---------- */
+let charts=[];
+function draw(){charts.forEach(c=>c.destroy());charts=[];const el=$("#cm");if(!el||!window.Chart)return;
+  Chart.defaults.color=css("--muted");Chart.defaults.font={family:"Manrope",size:12};
+  const ms=[...S.mocks].sort((a,b)=>a.date.localeCompare(b.date)),L=ms.map(m=>fmtD(m.date));
+  const ds=(k,n,c)=>({label:n,data:ms.map(m=>m[k]),borderColor:css(c),backgroundColor:css(c),tension:.3,pointRadius:3,borderWidth:2});
+  charts.push(new Chart(el,{type:"line",data:{labels:L,datasets:[ds("comm","Communication","--info"),ds("struct","Structure","--accent"),ds("conf","Confidence","--hi")]},
+    options:{maintainAspectRatio:false,plugins:{legend:{position:"top",align:"end",labels:{boxWidth:10}}},scales:{x:{grid:{display:false}},y:{min:0,max:10,grid:{color:css("--line")},border:{display:false}}}}}))}
+
+/* ---------- render ---------- */
+function pickSpot(){const left=QB.map((q,i)=>i).filter(i=>!S.done[i]);spot=left.length?left[Math.floor(Math.random()*left.length)]:Math.floor(Math.random()*QB.length);const e=$("#spotq");if(e)e.textContent=QB[spot][1]}
+function render(){
+  $("#tabs").innerHTML=Object.entries(VIEWS).map(([k,v])=>`<a href="#${k}" ${view===k?'aria-current="page"':""}>${v}</a>`).join("");
+  $("#view").innerHTML={home:vHome,pipeline:vPipeline,questions:vQuestions,resume:vResume,mocks:vMocks}[view]();
+  if(view==="home"){if(spot==null)pickSpot();else $("#spotq").textContent=QB[spot][1]}
+  draw();
+}
+function route(){const h=location.hash.slice(1);view=VIEWS[h]?h:"home";render()}
+addEventListener("hashchange",route);
+document.addEventListener("change",e=>{const t=e.target,D=t.dataset;
+  if(D.prep){const c=S.companies.find(x=>x.id==D.prep);c.prep[+D.i]=t.checked?1:0;save();render();if(t.checked)toast("Nice. One step closer.")}
+  else if(D.stage){const c=S.companies.find(x=>x.id==D.stage);c.stage=t.value;save();render();toast(t.value==="Offer"?`🎉 Offer from ${c.co}!`:`${c.co} moved to ${t.value}`)}
+  else if(D.q){if(t.checked)S.done[D.q]=1;else delete S.done[D.q];save();render()}
+  else if(t.id==="target"){S.target=t.value;save();$("#rs").innerHTML=resumeOut(resumeScore(S.resume,S.target))}
+});
+document.addEventListener("input",e=>{if(e.target.id==="resume"){S.resume=e.target.value;save();$("#rs").innerHTML=resumeOut(resumeScore(S.resume,S.target))}});
+document.addEventListener("submit",e=>{e.preventDefault();const v=id=>$("#"+id).value.trim();
+  if(e.target.id==="addco"){if(!v("f-co"))return;S.companies.push({id:Date.now(),co:v("f-co"),role:v("f-role")||"Role TBC",ctc:+v("f-ctc")||0,stage:"Applied",date:v("f-date"),prep:[0,0,0,0]});save();render();toast("Company added under Applied.")}
+  if(e.target.id==="addmock"){const n=id=>Math.min(10,Math.max(1,+v(id)||5));S.mocks.push({id:Date.now(),date:v("m-date")||day(0),type:v("m-type"),by:v("m-by")||"Self",comm:n("m-comm"),struct:n("m-struct"),conf:n("m-conf")});save();render();toast("Mock saved. The chart has been updated.")}
+});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const D=b.dataset;
+  if(D.del){S.companies=S.companies.filter(c=>c.id!=D.del);save();render();toast("Company removed.")}
+  else if(D.delm){S.mocks=S.mocks.filter(m=>m.id!=D.delm);save();render()}
+  else if(D.qf){qFilter=D.qf;render()}
+  else if(D.spot){pickSpot()}
+  else if(D.spotdone){S.done[spot]=1;save();pickSpot();render();toast("Marked as practised.")}
+  else if(D.reset){if(b.dataset.armed){S=SAMPLE();save();render();toast("Reset to sample data.")}else{b.dataset.armed=1;b.textContent="Click again to confirm reset";b.classList.add("hi");setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Reset everything to sample data";b.classList.remove("hi")}},4000)}}
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+load();route();
+</script>
